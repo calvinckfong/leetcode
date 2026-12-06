@@ -2,47 +2,51 @@
 class Solution {
 public:
     vector<vector<int>> validArrangement(vector<vector<int>>& pairs) {
-        // build direct graph
-        unordered_map<int, int> inDeg, outDeg;
-        for (auto& p: pairs) {
-            int start = p[0], end = p[1];
-            adjMatrix[start].push_back(end);
-            inDeg[end]++;
-            outDeg[start]++;
+        unordered_map<int, vector<int>> adj;
+        unordered_map<int, int> balance;
+        const int n = pairs.size();
+        adj.reserve(n);
+        balance.reserve(n);
+
+        for (const auto& e: pairs) {
+            adj[e[0]].push_back(e[1]);
+            balance[e[0]]++;
+            balance[e[1]]--;
         }
 
-        // find start node
-        int startNode = -1;
-        for (auto& p: outDeg) {
-            int node = p.first;
-            if (outDeg[node] == inDeg[node]+1) {
-                startNode = node;
+        int start = pairs[0][0];
+        for (const auto& [node, deg]: balance) {
+            if (deg==1) {
+                start = node;
                 break;
             }
         }
-        // it is a loop.  start from first element
-        if (startNode==-1) startNode = pairs[0][0];
 
-        // find a path passing all nodes
-        dfs(startNode);
+        vector<vector<int>> res(n);
+        int idx = n - 1;
+        vector<int> st;
+        st.push_back(start);
 
-        // construct output
-        vector<vector<int>> result;
-        for (int i=path.size()-2; i>=0; i--) {
-            result.push_back({path[i+1], path[i]});
+        int prev_node = -1;
+        bool has_prev = false;
+
+        while (!st.empty()) {
+            int curr = st.back();
+            auto& neigh = adj[curr];
+            if (!neigh.empty()) {
+                int next = neigh.back();
+                neigh.pop_back();
+                st.push_back(next);
+            } else {
+                st.pop_back();
+                if (has_prev) {
+                    res[idx--] = {curr, prev_node};
+                }
+                prev_node = curr;
+                has_prev = true;
+            }
         }
-        return result;
-    }
 
-private:
-    unordered_map<int, deque<int>> adjMatrix;
-    vector<int> path;
-    void dfs(int node) {
-        while (!adjMatrix[node].empty()) {
-            int next = adjMatrix[node].front();
-            adjMatrix[node].pop_front();
-            dfs(next);
-        }
-        path.push_back(node);
+        return res;
     }
 };
